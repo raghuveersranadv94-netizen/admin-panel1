@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .password-container, .admin-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transition: all 0.5s ease;
+        }
+        .admin-container {
+            max-width: 1200px;
+            padding: 20px;
+            display: none;
+        }
+        .admin-container.show {
+            display: block;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+        }
+        .error {
+            color: #ff6b6b;
+            font-size: 1.1em;
+            margin: 10px 0;
+            display: none;
+        }
+        /* Admin Panel Styles (same as before) */
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+        .clear-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 20px auto;
+            display: block;
+        }
+        .clear-btn:hover {
+            background: #ff5252;
+        }
+        .attempts-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .attempt-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .correct {
+            border-left: 5px solid #4ecdc4;
+        }
+        .wrong {
+            border-left: 5px solid #ff6b6b;
+        }
+        .name {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        .status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        .status.correct {
+            background: rgba(78, 205, 196, 0.3);
+            color: #4ecdc4;
+        }
+        .status.wrong {
+            background: rgba(255, 107, 107, 0.3);
+            color: #ff6b6b;
+        }
+        .timestamp {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        @media (max-width: 768px) {
+            .stats {
+                flex-direction: column;
+            }
+            .attempt-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Password Screen -->
+    <div class="password-container" id="passwordContainer">
+        <h1>🔐 Admin Login</h1>
+        <input type="password" id="passwordInput" placeholder="Enter Password" maxlength="20">
+        <button onclick="checkPassword()">Login</button>
+        <div id="passwordError" class="error"></div>
+    </div>
+
+    <!-- Admin Panel (Hidden initially) -->
+    <div class="admin-container" id="adminContainer">
+        <h1>👨‍💼 Admin Panel</h1>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalAttempts">0</div>
+                <div>Total Attempts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="correctAttempts">0</div>
+                <div>Correct (Tanisha)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="wrongAttempts">0</div>
+                <div>Wrong Attempts</div>
+            </div>
+        </div>
+
+        <button class="clear-btn" onclick="clearAllData()">🗑️ Clear All Data</button>
+
+        <div class="attempts-container">
+            <h3>📋 All Attempts (Newest First)</h3>
+            <div id="attemptsList"></div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, onValue, remove } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+        const firebaseConfig = {
+            databaseURL: "https://important-message-19e31-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+        const attemptsRef = ref(database, 'attempts');
+
+        let allAttempts = [];
+
+        // PASSWORD CHECK
+        const CORRECT_PASSWORD = "komal12345";
+
+        function checkPassword() {
+            const password = document.getElementById('passwordInput').value;
+            const errorMsg = document.getElementById('passwordError');
+
+            if (password === CORRECT_PASSWORD) {
+                // Correct password - Show admin panel
+                document.getElementById('passwordContainer').style.display = 'none';
+                document.getElementById('adminContainer').classList.add('show');
+                loadAdminData();
+            } else {
+                // Wrong password
+                errorMsg.textContent = "❌ Wrong Password!";
+                errorMsg.style.display = 'block';
+                document.getElementById('passwordInput').value = '';
+            }
+        }
+
+        // Real-time data listener (only after login)
+        function loadAdminData() {
+            onValue(attemptsRef, (snapshot) => {
+                allAttempts = [];
+                snapshot.forEach((childSnapshot) => {
+                    allAttempts.push(childSnapshot.val());
+                });
+                allAttempts.reverse(); // Newest first
+                updateStats();
+                displayAttempts();
+            });
+        }
+
+        function updateStats() {
+            const total = allAttempts.length;
+            const correct = allAttempts.filter(a => a.isCorrect).length;
+            const wrong = total - correct;
+
+            document.getElementById('totalAttempts').textContent = total;
+            document.getElementById('correctAttempts').textContent = correct;
+            document.getElementById('wrongAttempts').textContent = wrong;
+        }
+
+        function displayAttempts() {
+            const container = document.getElementById('attemptsList');
+            container.innerHTML = '';
+
+            allAttempts.forEach(attempt => {
+                const div = document.createElement('div');
+                div.className = `attempt-item ${attempt.isCorrect ? 'correct' : 'wrong'}`;
+                
+                div.innerHTML = `
+                    <div>
+                        <div class="name">${attempt.name}</div>
+                        <div class="timestamp">${attempt.timestamp}</div>
+                        <div>Attempt #${attempt.attemptNumber}</div>
+                    </div>
+                    <div class="status ${attempt.isCorrect ? 'correct' : 'wrong'}">
+                        ${attempt.isCorrect ? '✅ CORRECT' : '❌ WRONG'}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // FIXED Clear All Data Function
+        window.clearAllData = async function() {
+            if (confirm('Are you sure you want to delete ALL data? This cannot be undone!')) {
+                try {
+                    await remove(attemptsRef);
+                    alert('✅ All data cleared successfully!');
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('❌ Error clearing data: ' + error.message);
+                }
+            }
+        }
+
+        // Enter key support for password
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkPassword();
+            }
+        });
+    </script>
+</body>
+</html>
